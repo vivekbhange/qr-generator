@@ -1,0 +1,13 @@
+// Cloudflare Workers config. The site is deployed as a Worker with static assets: Workers Builds runs
+// `npm run build`, then `npx wrangler deploy`, which uploads dist/ and applies public/_headers.
+// not_found_handling serves the site's own 404 page instead of an empty response.
+// There is no Worker script and no storage: the site is fully static and every QR code is made in the browser.
+{
+  "name": "qr-generator",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}

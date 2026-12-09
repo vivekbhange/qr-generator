@@ -1,0 +1,7 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../data/site.js';
+---
+<Base title={`Page not found | ${SITE.name}`} description="This page does not exist.">
+  <div class="narrow"><header class="page-head"><h1>That page does not exist</h1><p class="lede">Go to the <a href="/">QR code generator</a>, or make a <a href="/wifi-qr-code/">Wi-Fi QR code</a>, a <a href="/vcard-qr-code/">vCard QR code</a> or a <a href="/url-qr-code/">URL QR code</a>.</p></header></div>
+</Base>

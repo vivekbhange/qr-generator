@@ -1,0 +1,27 @@
+{
+  "name": "qr-generator",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Free, open-source QR code generator for links, text, Wi-Fi, contact cards (vCard), email, phone and SMS. Codes never expire and hold your content directly, with no tracking redirect. Runs in your browser; nothing is uploaded.",
+  "author": "Vivek Bhange (https://vivekbhange.tech)",
+  "license": "MIT",
+  "scripts": {
+    "dev": "astro dev --port 4390",
+    "build": "astro build",
+    "preview": "astro preview --port 4390",
+    "test": "node --test tests/*.test.js",
+    "og": "node scripts/make-og.mjs"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "5.3.0",
+    "astro": "7.4.7",
+    "qrcode-generator": "2.0.4"
+  },
+  "devDependencies": {
+    "sharp": "0.35.5"
+  }
+}

@@ -1,0 +1,179 @@
+---
+// The generator: one form per content type (tabs), the look options, and the live preview with downloads.
+// Behaviour lives in src/scripts/generator.js. The page renders the starting tab, so nothing jumps when it loads.
+interface Props { type: 'url' | 'wifi' | 'vcard' | 'email' | 'phone' }
+const { type } = Astro.props;
+const tabs = [
+  ['url', 'Link or text'],
+  ['wifi', 'Wi-Fi'],
+  ['vcard', 'Contact'],
+  ['email', 'Email'],
+  ['phone', 'Phone / SMS'],
+];
+---
+<section class="gen" data-gen data-type={type} aria-label="QR code generator">
+  <div class="wrap gen-grid">
+    <div class="gen-form">
+      <div class="type-tabs" role="tablist" aria-label="What the code does">
+        {tabs.map(([id, label]) => (
+          <button type="button" role="tab" id={`tab-${id}`} data-tab={id} aria-selected={id === type ? 'true' : 'false'} tabindex={id === type ? 0 : -1}>{label}</button>
+        ))}
+      </div>
+
+      <div class="panels">
+        <div role="tabpanel" id="panel-url" aria-labelledby="tab-url" data-panel="url" hidden={type !== 'url'}>
+          <div class="panel-body">
+            <div class="field">
+              <label for="url-text">Web address or text</label>
+              <textarea id="url-text" name="text" rows="3" spellcheck="false" autocapitalize="off" placeholder="https://example.com" aria-describedby="url-hint"></textarea>
+              <p class="hint" id="url-hint">A web address opens in the browser when scanned. If you leave out https://, it is added. Any other text is shown as text.</p>
+            </div>
+          </div>
+        </div>
+
+        <div role="tabpanel" id="panel-wifi" aria-labelledby="tab-wifi" data-panel="wifi" hidden={type !== 'wifi'}>
+          <div class="panel-body">
+            <div class="field">
+              <label for="wifi-ssid">Network name (SSID)</label>
+              <input id="wifi-ssid" name="ssid" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Home Wi-Fi" />
+            </div>
+            <div class="field">
+              <label for="wifi-password">Password</label>
+              <input id="wifi-password" name="password" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" />
+              <label class="check"><input type="checkbox" data-show-password /> Show password</label>
+            </div>
+            <div class="row">
+              <div class="field">
+                <label for="wifi-security">Security</label>
+                <select id="wifi-security" name="security">
+                  <option value="WPA" selected>WPA/WPA2/WPA3</option>
+                  <option value="WEP">WEP (old routers)</option>
+                  <option value="nopass">None (open network)</option>
+                </select>
+              </div>
+              <label class="check field-check"><input type="checkbox" name="hidden" /> Hidden network</label>
+            </div>
+          </div>
+        </div>
+
+        <div role="tabpanel" id="panel-vcard" aria-labelledby="tab-vcard" data-panel="vcard" hidden={type !== 'vcard'}>
+          <div class="panel-body">
+            <div class="row">
+              <div class="field"><label for="vc-first">First name</label><input id="vc-first" name="first" type="text" autocomplete="given-name" /></div>
+              <div class="field"><label for="vc-last">Last name</label><input id="vc-last" name="last" type="text" autocomplete="family-name" /></div>
+            </div>
+            <div class="row">
+              <div class="field"><label for="vc-phone">Phone</label><input id="vc-phone" name="phone" type="tel" autocomplete="tel" placeholder="+44 20 7946 0000" /></div>
+              <div class="field"><label for="vc-email">Email</label><input id="vc-email" name="email" type="email" autocomplete="email" spellcheck="false" /></div>
+            </div>
+            <div class="row">
+              <div class="field"><label for="vc-org">Organisation</label><input id="vc-org" name="org" type="text" autocomplete="organization" /></div>
+              <div class="field"><label for="vc-title">Job title</label><input id="vc-title" name="title" type="text" autocomplete="organization-title" /></div>
+            </div>
+            <div class="field"><label for="vc-url">Website</label><input id="vc-url" name="url" type="url" autocomplete="url" spellcheck="false" placeholder="https://example.com" /></div>
+          </div>
+        </div>
+
+        <div role="tabpanel" id="panel-email" aria-labelledby="tab-email" data-panel="email" hidden={type !== 'email'}>
+          <div class="panel-body">
+            <div class="field"><label for="em-to">To</label><input id="em-to" name="to" type="email" multiple autocomplete="off" spellcheck="false" placeholder="name@example.com" /></div>
+            <div class="field"><label for="em-subject">Subject</label><input id="em-subject" name="subject" type="text" autocomplete="off" /></div>
+            <div class="field"><label for="em-body">Message</label><textarea id="em-body" name="body" rows="3"></textarea></div>
+          </div>
+        </div>
+
+        <div role="tabpanel" id="panel-phone" aria-labelledby="tab-phone" data-panel="phone" hidden={type !== 'phone'}>
+          <div class="panel-body">
+            <fieldset class="seg">
+              <legend>When scanned</legend>
+              <label><input type="radio" name="mode" value="call" checked /> Call the number</label>
+              <label><input type="radio" name="mode" value="sms" /> Start a text message</label>
+            </fieldset>
+            <div class="field"><label for="ph-number">Phone number</label><input id="ph-number" name="number" type="tel" autocomplete="off" placeholder="+44 7700 900123" aria-describedby="ph-hint" /><p class="hint" id="ph-hint">Include the country code (for example +44) if the code may be scanned abroad.</p></div>
+            <div class="field" data-sms-only hidden><label for="ph-message">Message</label><textarea id="ph-message" name="message" rows="2"></textarea></div>
+          </div>
+        </div>
+      </div>
+
+      <details class="inside">
+        <summary>What's inside</summary>
+        <div>
+          <p class="hint">This is the exact text stored in the code. Phones read it directly; nothing passes through this site.</p>
+          <pre data-inside tabindex="0" aria-label="Text stored in the QR code"></pre>
+          <p class="hint" data-stats></p>
+        </div>
+      </details>
+
+      <fieldset class="look">
+        <legend>Look</legend>
+        <div class="look-grid">
+          <div class="field">
+            <label for="opt-ecc">Error correction</label>
+            <select id="opt-ecc" data-opt="ecc" aria-describedby="ecc-note">
+              <option value="L">L: low (7%)</option>
+              <option value="M" selected>M: medium (15%)</option>
+              <option value="Q">Q: quartile (25%)</option>
+              <option value="H">H: high (30%)</option>
+            </select>
+            <p class="hint" id="ecc-note" data-ecc-note>How much of the code can be damaged or covered and still scan. Higher means a denser code.</p>
+          </div>
+          <div class="field">
+            <label for="opt-margin">Margin (quiet zone)</label>
+            <input id="opt-margin" data-opt="margin" type="number" min="0" max="10" step="1" value="4" inputmode="numeric" aria-describedby="margin-hint" />
+            <p class="hint" id="margin-hint">In modules. 4 is the standard; less can make codes harder to scan.</p>
+          </div>
+          <fieldset class="seg">
+            <legend>Modules</legend>
+            <label><input type="radio" name="style" data-opt="style" value="square" checked /> Square</label>
+            <label><input type="radio" name="style" data-opt="style" value="rounded" /> Rounded</label>
+          </fieldset>
+          <div class="colours">
+            <div class="field colour"><label for="opt-fg">Code colour</label><input id="opt-fg" data-opt="fg" type="color" value="#000000" /></div>
+            <div class="field colour"><label for="opt-bg">Background</label><input id="opt-bg" data-opt="bg" type="color" value="#ffffff" /></div>
+            <button type="button" class="btn small" data-act="reset-colours">Reset colours</button>
+          </div>
+          <p class="warn" data-colour-warn hidden></p>
+          <div class="logo-row">
+            <span class="label" id="logo-label">Logo in the middle</span>
+            <div class="logo-actions">
+              <label class="btn small" for="opt-logo">Choose image</label>
+              <input id="opt-logo" class="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" aria-describedby="logo-hint" />
+              <button type="button" class="btn small" data-act="remove-logo" hidden>Remove logo</button>
+              <span class="logo-name" data-logo-name></span>
+            </div>
+            <p class="hint" id="logo-hint">The image stays in your browser. A simple, square logo with a solid background works best.</p>
+          </div>
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="gen-out">
+      <div class="preview" data-preview>
+        <img data-qr alt="" width="320" height="320" hidden />
+        <p class="empty" data-empty>Your QR code appears here as you type.</p>
+      </div>
+      <div class="out-opts">
+        <div class="field">
+          <label for="opt-size">PNG size</label>
+          <select id="opt-size" data-opt="png">
+            <option value="256">256 × 256 px</option>
+            <option value="512">512 × 512 px</option>
+            <option value="1024" selected>1024 × 1024 px</option>
+            <option value="2048">2048 × 2048 px</option>
+          </select>
+        </div>
+      </div>
+      <div class="out-actions">
+        <button type="button" class="btn primary" data-act="png">Download PNG</button>
+        <button type="button" class="btn" data-act="svg">Download SVG</button>
+        <button type="button" class="btn" data-act="copy">Copy image</button>
+      </div>
+      <p class="status" role="status" data-status></p>
+      <p class="hint out-note">Codes never expire and have no tracking redirect. Scan to test before printing.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../scripts/generator.js';
+</script>

@@ -11,6 +11,7 @@ function init(root) {
   const tabs = $$('[role="tab"]');
   const img = $('[data-qr]');
   const empty = $('[data-empty]');
+  const preview = $('[data-preview]');
   const inside = $('[data-inside]');
   const stats = $('[data-stats]');
   const status = $('[data-status]');
@@ -65,17 +66,24 @@ function init(root) {
       : ECC_HINT;
 
     if (!text) {
+      // A faded sample instead of an empty box: shows what the tool makes before anything is typed.
       current = null;
-      img.hidden = true;
+      const sample = toSvg(encode('https://example.com', o.level), { ...o, logo });
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sample)}`;
+      img.alt = '';
+      img.hidden = false;
+      preview.classList.add('is-sample');
       empty.hidden = false;
-      empty.textContent = 'Your QR code appears here as you type.';
+      empty.textContent = 'Sample. Type above to make yours.';
       stats.textContent = '';
       return;
     }
+    preview.classList.remove('is-sample');
     let code;
     try { code = encode(text, o.level); } catch (e) {
       current = null;
       img.hidden = true;
+      preview.classList.remove('is-sample');
       empty.hidden = false;
       empty.textContent = `${e.message} Shorten it, or choose a lower error correction level.`;
       stats.textContent = `${new TextEncoder().encode(text).length} bytes.`;

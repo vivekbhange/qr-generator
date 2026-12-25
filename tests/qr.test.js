@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  wifiText, escapeWifi, vcardText, mailtoText, phoneText, urlText, payload,
+  wifiText, escapeWifi, vcardText, mailtoText, phoneText, phoneNumber, urlText, payload,
   encode, toSvg, geometry, fileBase, describe, colourWarning, contrast,
 } from '../src/lib/qr.js';
 
@@ -41,6 +41,28 @@ test('phone and SMS', () => {
   assert.equal(phoneText({ number: '+44 (20) 7946-0000' }), 'tel:+442079460000');
   assert.equal(phoneText({ number: '07700 900123', mode: 'sms', message: 'See you at 6' }), 'SMSTO:07700900123:See you at 6');
   assert.equal(phoneText({ number: 'abc' }), '');
+});
+
+test('phone numbers as people write them never give a wrong number', () => {
+  const tel = (number) => phoneText({ number });
+  for (const [typed, want] of [
+    ['+44 (0)20 7946 0958', '+442079460958'], ['+44(0)2079460958', '+442079460958'], ['0044 (0) 20 7946 0958', '00442079460958'], ['(+44) (0)20 7946 0958', '+442079460958'],
+    ['(020) 7946 0958', '02079460958'], ['(0)20 7946 0958', '02079460958'], ['+91 98765 43210', '+919876543210'], ['+1 (800) 555-0100', '+18005550100'],
+    ['*123#', '*123#'], ['*#06#', '*#06#'], ['**21*02079460958#', '**21*02079460958#'], ['030/123456', '030123456'], ['12', '12'],
+  ]) { assert.equal(tel(typed), `tel:${want}`, typed); assert.equal(phoneNumber(typed).note, '', typed); }
+  for (const typed of ['020 7946 0958 ext. 12', '020 7946 0958 ext 12', '020 7946 0958 Extension: 12', '020 7946 0958 extn 12', '020 7946 0958 x12', '020 7946 0958x12', '020 7946 0958, 12', '020 7946 0958;ext=12', '020 7946 0958, ext. 12', '020 7946 0958 #12']) {
+    assert.equal(tel(typed), 'tel:02079460958', typed);
+    assert.match(phoneNumber(typed).note, /^The extension 12 is left out/, typed);
+    assert.match(vcardText({ first: 'Ada', phone: typed }), /\r\nTEL;TYPE=CELL:020 7946 0958\r\n/, typed);
+  }
+  for (const typed of ['1800-FLOWERS', 'Tel: 020 7946 0958', '020 7946 0958 (Asha)', '९८७६५ ४३२१०', 'ext 12']) {
+    assert.equal(tel(typed), '', typed);
+    assert.equal(phoneText({ number: typed, mode: 'sms', message: 'Hi' }), '', typed);
+    assert.match(phoneNumber(typed).note, /digits 0 to 9/, typed);
+    assert.doesNotMatch(vcardText({ first: 'Ada', phone: typed }), /TEL/, typed);
+  }
+  assert.match(vcardText({ first: 'Ada', phone: '+44 (0)20 7946 0958' }), /\r\nTEL;TYPE=CELL:\+44 20 7946 0958\r\n/);
+  assert.deepEqual(phoneNumber(''), { text: '', note: '' });
 });
 
 test('URL: bare domains get https://, text is left alone', () => {

@@ -36,17 +36,34 @@ export function wifiText({ ssid, password, security = 'WPA', hidden = false } = 
   return out + ';';
 }
 
+// A phone number as people write it → { text, note }. text is safe to put in a code, note says what was changed or
+// is wrong. A printed code cannot be corrected, so a number that is not clear gives no code instead of a wrong one.
+const EXTENSION = /^(.*\d\)?)[\s,;.]*(?:(?:ext(?:ensio)?n?|x)[\s.:=]*|[,;]\s*|\s#\s*)(\d{1,7})$/i;
+export function phoneNumber(input) {
+  let text = clean(input), note = '';
+  const ext = text.match(EXTENSION);
+  if (ext) {
+    text = ext[1];
+    note = `The extension ${ext[2]} is left out, because not every phone can dial one from a code.`;
+  }
+  // "+44 (0)20 …": the 0 is only for callers inside the country, so it goes when the country code is there.
+  if (/^[^\d+]*(?:\+|00)/.test(text)) text = text.replace(/\s*\(\s*0\s*\)\s*/, ' ');
+  const odd = text.match(/[\p{L}\p{N}]+/gu)?.find((w) => /[^0-9]/.test(w));
+  if (odd) return { text: '', note: `Type the phone number with the digits 0 to 9 only. "${short(odd, 20)}" cannot be dialled.` };
+  return { text: text.replace(/[^\d+*#()\s.-]/g, '').trim(), note };
+}
+
 // vCard 3.0 (RFC 2426). Text values escape \ , ; and new lines. Lines end with CRLF as the standard says.
 export const escapeVcard = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\r\n|\r|\n/g, '\\n');
 export function vcardText({ first, last, phone, email, org, title, url } = {}) {
   const f = clean(first), l = clean(last);
-  const fields = { phone: clean(phone), email: clean(email), org: clean(org), title: clean(title), url: clean(url) };
+  const fields = { phone: phoneNumber(phone).text, email: clean(email), org: clean(org), title: clean(title), url: clean(url) };
   if (!f && !l && !Object.values(fields).some(Boolean)) return '';
   const fn = [f, l].filter(Boolean).join(' ') || fields.org || fields.email || fields.phone || 'Contact';
   const lines = ['BEGIN:VCARD', 'VERSION:3.0', `N:${escapeVcard(l)};${escapeVcard(f)};;;`, `FN:${escapeVcard(fn)}`];
   if (fields.org) lines.push(`ORG:${escapeVcard(fields.org)}`);
   if (fields.title) lines.push(`TITLE:${escapeVcard(fields.title)}`);
-  if (fields.phone) lines.push(`TEL;TYPE=CELL:${fields.phone.replace(/[^\d+*#,;()\s.-]/g, '')}`);
+  if (fields.phone) lines.push(`TEL;TYPE=CELL:${fields.phone}`);
   if (fields.email) lines.push(`EMAIL;TYPE=INTERNET:${escapeVcard(fields.email)}`);
   if (fields.url) lines.push(`URL:${escapeVcard(urlText({ text: fields.url }))}`);
   lines.push('END:VCARD');
@@ -64,7 +81,7 @@ export function mailtoText({ to, subject, body } = {}) {
 }
 
 // Phone: tel:+441234567890. SMS: SMSTO:number:message, which both iPhone and Android cameras understand.
-export const dialable = (n) => clean(n).replace(/[^\d+*#]/g, '').replace(/(?!^)\+/g, '');
+export const dialable = (n) => phoneNumber(n).text.replace(/[^\d+*#]/g, '').replace(/(?!^)\+/g, '');
 export function phoneText({ number, mode = 'call', message } = {}) {
   const n = dialable(number);
   if (!n) return '';

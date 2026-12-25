@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: phone numbers written as `+44 (0)20 …`, with an extension or with letters gave a code with a wrong number, in phone and SMS codes and on contact cards. The `(0)` is now dropped after a country code, an extension is left out with a note, and letters show a message instead of a code (#1).
+
 ## 0.1.0 (2026-12-09)
 
 First release at https://qr.vivekbhange.tech.

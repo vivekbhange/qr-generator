@@ -1,6 +1,6 @@
 // The generator page: reads the form, draws the code as you type, and handles downloads and copying.
 // Nothing here makes a network request; the logo is read from the device with FileReader.
-import { payload, encode, toSvg, geometry, logoBox, describe, fileBase, colourWarning } from '../lib/qr.js';
+import { payload, phoneNumber, encode, toSvg, geometry, logoBox, describe, fileBase, colourWarning } from '../lib/qr.js';
 
 const root = document.querySelector('[data-gen]');
 if (root) init(root);
@@ -60,6 +60,13 @@ function init(root) {
     const w = colourWarning(o.fg, o.bg);
     warn.hidden = !w;
     warn.textContent = w || '';
+
+    const phoneNote = $(`[data-panel="${type}"] [data-phone-note]`);
+    if (phoneNote) {
+      const { note } = phoneNumber(f[phoneNote.dataset.phoneNote]);
+      phoneNote.hidden = !note;
+      phoneNote.textContent = note;
+    }
 
     eccNote.textContent = logo
       ? (o.level === 'H' ? 'Set to H (high) because the logo covers part of the code.' : 'A logo covers part of the code: H (high) is recommended so it still scans.')
